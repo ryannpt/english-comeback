@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>English Comeback 90</title>
-<meta name="theme-color" content="#eaf3ff">
+<meta name="theme-color" content="#f7f9ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Comeback 90">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,7 +19,7 @@
    COLOUR and TYPE: nền tím sữa, thẻ lilac/đào/xanh trời/hồng/bạc hà/bơ, nút san hô; Be Vietnam Pro.
    LAYOUT: một cột di động, thanh điều hướng dưới, rộng tối đa 560px trên máy tính. */
 :root{color-scheme:light dark;
---bg:light-dark(#eaf3ff,#141428);--card:light-dark(#ffffff,#1f1f3a);--ink:light-dark(#272446,#eeeaff);--mute:light-dark(#67648a,#a7a3c9);
+--bg:light-dark(#f7f9ff,#141428);--card:light-dark(#ffffff,#1f1f3a);--ink:light-dark(#272446,#eeeaff);--mute:light-dark(#67648a,#a7a3c9);
 --line:light-dark(#dbe3f5,#33335a);--acc:light-dark(#6d5cf0,#9d8cff);--acc2:light-dark(#ff7aa8,#ff8fb8);--accInk:#fff;
 --lil:light-dark(#e3dafb,#352c52);--pea:light-dark(#fddccb,#4a3129);--sky:light-dark(#d5e7fb,#243650);--pin:light-dark(#fbd6e4,#4a2638);--min:light-dark(#d1efdf,#1f3e31);--but:light-dark(#fbedbb,#463c1d);
 --good:light-dark(#2f9a62,#6fd49b);--bad:light-dark(#d4483a,#ff8a7a);--r:22px}
@@ -282,7 +282,7 @@ const greet = () => { const h=new Date().getHours(); return h<11?'Chào buổi s
 
 /* ---------- state ---------- */
 const blank = () => ({name:'',start:ymd(),done:{},quiz:{},dict:{},speak:{},mins:{},cards:{},newDay:{d:'',n:0},log:[],
-  set:{rate:0.9,voice:'',url:'',code:'',newPerDay:15,auto:true},lastSync:'',updated:0});
+  set:{rate:0.9,voice:'',url:'',code:'',newPerDay:15,auto:true,theme:'light'},lastSync:'',updated:0});
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); S.set = Object.assign(blank().set, S.set); } catch(e) { S = blank(); }
 const save = (sync=true) => { S.updated = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} if (sync) queueSync(); };
@@ -529,6 +529,7 @@ function grammarList(q) {
 }
 
 V.settings = () => `<h1>Cá nhân & đồng bộ</h1>
+  <div class="panel"><h3>Giao diện</h3><div class="deck" role="radiogroup" aria-label="Chế độ màu" style="margin-top:8px">${[['light','Sáng'],['dark','Tối'],['auto','Theo máy']].map(([k,n])=>`<button role="radio" aria-checked="${(S.set.theme||'light')===k}" class="${(S.set.theme||'light')===k?'on':''}" data-theme-set="${k}">${n}</button>`).join('')}</div></div>
   <div class="panel"><label class="f" for="nm">Tên của bạn (dùng làm mã đồng bộ)</label><input type="text" id="nm" value="${esc(S.name)}" autocomplete="name">
    <label class="f" for="sd">Ngày bắt đầu</label><input type="date" id="sd" value="${esc(S.start)}">
    <p class="sm mute" style="margin:10px 0 0">Cấu hình khoá học: biết ngữ pháp cơ bản, nghe nói còn yếu · Mục tiêu giao tiếp + công việc + TOEIC · Giọng Anh–Mỹ · 30–45 phút/ngày.</p></div>
@@ -548,6 +549,16 @@ V.settings = () => `<h1>Cá nhân & đồng bộ</h1>
    <textarea id="bk" style="min-height:70px" placeholder="Dán dữ liệu sao lưu vào đây rồi bấm Khôi phục"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="bkCopy">Sao chép dữ liệu</button><button class="btn ghost sm" id="bkLoad">Khôi phục</button><button class="btn ghost sm" id="reset">Xoá tiến độ</button></div></div>
   <p class="mute sm" style="text-align:center">Từ điển: Cambridge Dictionary · Bộ từ Oxford 3000 từ file bạn cung cấp.</p>`;
+
+/* ---------- theme ---------- */
+function applyTheme() {
+  const t = S.set.theme || 'light', r = document.documentElement;
+  if (t === 'auto') r.removeAttribute('data-theme'); else r.dataset.theme = t;
+  const dark = t==='dark' || (t==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#141428' : '#f7f9ff';
+}
+applyTheme();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch(_) {}
 
 /* ---------- router ---------- */
 function route() {
@@ -589,6 +600,7 @@ document.addEventListener('click', e => {
     else { if(!rvList.length) rvList = reviewPool(lesson(dayFromHash())); const c=rvList.shift(); grade(c, ok); if(!ok) rvList.push(c); $('#rvwrap').innerHTML = rvList.length?cardHTML(rvList,'rv'):'<p><b>Ôn xong!</b> Bấm “Xong ôn tập” bên dưới.</p>'; if (rvList.length && S.set.auto) speak(rvList[0].w); }
     return; }
   if (ds.deckSrc) { deck = {src:ds.deckSrc, lv:ds.lv||'', tp:''}; queue=[]; route(); return; }
+  if (ds.themeSet) { S.set.theme = ds.themeSet; save(false); applyTheme(); route(); return; }
   if (ds.close !== undefined) { closeSheet(); return; }
   if (t.id==='syncNow') { syncNow(true); return; }
   if (t.id==='board') { loadBoard(); return; }
